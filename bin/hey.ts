@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import { $ } from "bun";
 import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 
@@ -14,6 +13,20 @@ const DETERMINATE_BOOTSTRAP_OPTIONS = [
 
 type Platform = "darwin" | "linux";
 type Options = { yes: boolean };
+
+class CommandError extends Error {
+  constructor(command: string, readonly exitCode: number) {
+    super(`${command} exited with status ${exitCode}`);
+  }
+}
+
+export async function runCommand(command: string[]): Promise<void> {
+  // Bun's shell pipes and buffers output. Direct descriptors preserve Nix's
+  // terminal detection, progress redraws, colours, and interactive sudo input.
+  const child = Bun.spawn(command, { stdio: ["inherit", "inherit", "inherit"] });
+  const exitCode = await child.exited;
+  if (exitCode !== 0) throw new CommandError(command[0], exitCode);
+}
 
 export function platform(): Platform {
   if (process.platform === "darwin") return "darwin";
@@ -57,50 +70,68 @@ function requireConfirmation(command: string, options: Options): void {
 
 async function gc(options: Options): Promise<void> {
   requireConfirmation("gc", options);
-  await $`nix-collect-garbage -d`;
+  await runCommand(["nix-collect-garbage", "-d"]);
 }
 
 async function rebuild(options: Options): Promise<void> {
   requireConfirmation("rebuild", options);
   const flake = flakePath();
   if (platform() === "darwin") {
-    await $`darwin-rebuild switch --flake ${`${flake}#${darwinTarget()}`} --option pure-eval no`;
+    await runCommand([
+      "darwin-rebuild", "switch", "--flake", `${flake}#${darwinTarget()}`,
+      "--option", "pure-eval", "no",
+    ]);
   } else {
-    await $`sudo nixos-rebuild switch --flake ${flake} --option pure-eval no ${DETERMINATE_BOOTSTRAP_OPTIONS}`;
+    await runCommand([
+      "sudo", "nixos-rebuild", "switch", "--flake", flake,
+      "--option", "pure-eval", "no", ...DETERMINATE_BOOTSTRAP_OPTIONS,
+    ]);
   }
 }
 
 async function build(): Promise<void> {
   const flake = flakePath();
   if (platform() === "darwin") {
-    await $`nix build ${`${flake}#darwinConfigurations.${darwinTarget()}.system`} --option pure-eval no`;
+    await runCommand([
+      "nix", "build", `${flake}#darwinConfigurations.${darwinTarget()}.system`,
+      "--option", "pure-eval", "no",
+    ]);
   } else {
-    await $`sudo nixos-rebuild build --flake ${flake} --option pure-eval no ${DETERMINATE_BOOTSTRAP_OPTIONS}`;
+    await runCommand([
+      "sudo", "nixos-rebuild", "build", "--flake", flake,
+      "--option", "pure-eval", "no", ...DETERMINATE_BOOTSTRAP_OPTIONS,
+    ]);
   }
 }
 
 async function findPackage(packageName: string): Promise<void> {
-  await $`nix search nixpkgs ${packageName}`;
+  await runCommand(["nix", "search", "nixpkgs", packageName]);
 }
 
 async function check(): Promise<void> {
   const flake = flakePath();
-  await $`nix flake check ${flake} --all-systems --no-build`;
+  await runCommand(["nix", "flake", "check", flake, "--all-systems", "--no-build"]);
 
   if (platform() === "darwin") {
-    await $`nix build ${`${flake}#checks.aarch64-darwin.${darwinTarget()}`} --option pure-eval no`;
+    await runCommand([
+      "nix", "build", `${flake}#checks.aarch64-darwin.${darwinTarget()}`,
+      "--option", "pure-eval", "no",
+    ]);
     return;
   }
 
   for (const target of LINUX_CHECK_TARGETS) {
-    await $`nix build ${`${flake}#checks.x86_64-linux.${target}`} --option pure-eval no ${DETERMINATE_BOOTSTRAP_OPTIONS}`;
+    await runCommand([
+      "nix", "build", `${flake}#checks.x86_64-linux.${target}`,
+      "--option", "pure-eval", "no", ...DETERMINATE_BOOTSTRAP_OPTIONS,
+    ]);
   }
 }
 
 async function upgrade(options: Options): Promise<void> {
   requireConfirmation("upgrade", options);
   const flake = flakePath();
-  await $`nix flake update --flake ${flake} --impure --commit-lock-file`;
+  await runCommand(["nix", "flake", "update", "--flake", flake, "--impure", "--commit-lock-file"]);
   await rebuild(options);
 }
 
@@ -155,12 +186,15 @@ export async function main(args = Bun.argv.slice(2)): Promise<void> {
 if (import.meta.main && process.env.NODE_ENV !== "test") {
   main().catch((error: unknown) => {
     console.error(`hey: ${error instanceof Error ? error.message : error}`);
-    process.exitCode = 1;
+    process.exitCode = error instanceof CommandError ? error.exitCode : 1;
   });
 }
 
 if (process.env.NODE_ENV === "test") {
   const { expect, test } = await import("bun:test");
+  const { $ } = await import("bun");
+  const { mkdtempSync, chmodSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
   test("resolves platform defaults", () => {
     expect(flakePath("linux")).toBe("/etc/nixos");
     expect(darwinTarget()).toBe(process.env.DARWIN_TARGET || "mac");
@@ -177,4 +211,52 @@ if (process.env.NODE_ENV === "test") {
     }
     expect(output.join("\n")).toContain("Usage: hey");
   });
+
+  for (const mode of ["pipe", "terminal", "failure"] as const) {
+    test.skipIf(mode === "terminal" && (process.platform !== "linux" || !Bun.which("script")))(
+      `forwards commands through ${mode}`,
+      async () => {
+        const root = mkdtempSync(`${tmpdir()}/hey-test-`);
+        const packageName = "package with spaces; $literal";
+        const env = {
+          ...process.env,
+          NODE_ENV: "production",
+          PATH: `${root}:${process.env.PATH}`,
+          EXPECT_TTY: mode === "terminal" ? "true" : "false",
+          CHILD_EXIT_CODE: mode === "failure" ? "42" : "0",
+        };
+        try {
+          // A fake Nix executable exercises the real CLI without accessing Nix.
+          await Bun.write(`${root}/nix`, `#!${process.execPath}
+import { isatty } from "node:tty";
+const terminals = [0, 1, 2].map(isatty);
+if (terminals.some(value => String(value) !== process.env.EXPECT_TTY)) process.exit(90);
+if (JSON.stringify(Bun.argv.slice(2)) !== ${JSON.stringify(JSON.stringify(["search", "nixpkgs", packageName]))}) process.exit(91);
+process.stdout.write("\\x1b[32mprogress\\rfinished\\x1b[0m\\n");
+process.stderr.write("child diagnostic\\n");
+process.exit(Number(process.env.CHILD_EXIT_CODE));
+`);
+          chmodSync(`${root}/nix`, 0o755);
+          const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+          const command = [process.execPath, import.meta.path, "find", packageName];
+          const result = mode === "terminal"
+            ? await $`script -q -e -c ${command.map(quote).join(" ")} /dev/null`.env(env).quiet().nothrow()
+            : await $`${command}`.env(env).quiet().nothrow();
+          expect(result.exitCode).toBe(mode === "failure" ? 42 : 0);
+          expect(result.stdout.toString()).toContain("\x1b[32mprogress\rfinished\x1b[0m");
+          if (mode === "terminal") {
+            expect(result.stdout.toString()).toContain("child diagnostic");
+          } else {
+            expect(result.stderr.toString()).toContain("child diagnostic\n");
+            expect(result.stdout.toString()).toBe("\x1b[32mprogress\rfinished\x1b[0m\n");
+            if (mode === "failure") {
+              expect(result.stderr.toString()).toBe("child diagnostic\nhey: nix exited with status 42\n");
+            }
+          }
+        } finally {
+          rmSync(root, { recursive: true, force: true });
+        }
+      },
+    );
+  }
 }
