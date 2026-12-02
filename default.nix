@@ -46,8 +46,17 @@ with inputs; {
     };
 
     settings.sandbox = true;
-    settings.trusted-users = [ username ];
-    gc.automatic = false; # never automatically garbage collect
+
+    # Keep the store from filling the disk.  systemd-boot keeps the newest
+    # configurationLimit generations bootable; older system generations and
+    # unreachable paths are collected weekly.  direnv's preventGC roots survive.
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 30d";
+      randomizedDelaySec = "1h";
+    };
+    optimise.automatic = true;
   };
   system.configurationRevision = mkIf (self ? rev) self.rev;
   system.stateVersion = "20.09";
@@ -93,8 +102,5 @@ with inputs; {
     coreutils
     wget
     unzip
-
-    # Cloudflare Workers deployment and local-development tooling.
-    wrangler
   ];
 }

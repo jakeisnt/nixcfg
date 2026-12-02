@@ -18,6 +18,9 @@ in {
 
       # :lang javascript
       typescript-language-server
+
+      # Cloudflare Workers deployment and local-development tooling.
+      wrangler
     ];
 
     # Keep npm's paths valid even when the shell does not define XDG_* vars
