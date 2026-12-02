@@ -52,7 +52,7 @@ Commands:
   build                  Build the current system without switching
   check                  Evaluate the flake and build all native checks
   find <package>         Search nixpkgs for a package
-  gc                     Collect old Nix store generations
+  gc                     Delete generations older than 30 days and collect garbage
   rebuild                Build and switch to the current system
   upgrade                Update and commit flake inputs, then rebuild
 
@@ -68,9 +68,20 @@ function requireConfirmation(command: string, options: Options): void {
   }
 }
 
+// Match nix.gc.options in default.nix, so `hey gc` does what the weekly timer does.
+export const GC_RETENTION = "30d";
+
+// nix-collect-garbage prunes only the caller's profiles, so collect twice:
+// as the user (user and Home Manager profiles), then as root (system
+// generations, which pin most of the store).  Each pass also collects paths.
+export function gcCommands(): string[][] {
+  const collect = ["nix-collect-garbage", "--delete-older-than", GC_RETENTION];
+  return [collect, ["sudo", ...collect]];
+}
+
 async function gc(options: Options): Promise<void> {
   requireConfirmation("gc", options);
-  await runCommand(["nix-collect-garbage", "-d"]);
+  for (const command of gcCommands()) await runCommand(command);
 }
 
 async function rebuild(options: Options): Promise<void> {
@@ -198,6 +209,13 @@ if (process.env.NODE_ENV === "test") {
   test("resolves platform defaults", () => {
     expect(flakePath("linux")).toBe("/etc/nixos");
     expect(darwinTarget()).toBe(process.env.DARWIN_TARGET || "mac");
+  });
+
+  test("gc prunes user then system generations with the timer's retention", async () => {
+    const collect = ["nix-collect-garbage", "--delete-older-than", GC_RETENTION];
+    expect(gcCommands()).toEqual([collect, ["sudo", ...collect]]);
+    const nixos = await Bun.file(`${import.meta.dir}/../default.nix`).text();
+    expect(nixos).toContain(`options = "--delete-older-than ${GC_RETENTION}";`);
   });
 
   test("prints help without a command", async () => {
