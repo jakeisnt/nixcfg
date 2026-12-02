@@ -231,6 +231,8 @@ if (process.env.NODE_ENV === "test") {
 import { isatty } from "node:tty";
 const terminals = [0, 1, 2].map(isatty);
 if (terminals.some(value => String(value) !== process.env.EXPECT_TTY)) process.exit(90);
+if (process.env.EXPECT_TTY === "true" &&
+    (process.stdout.columns !== 40 || process.stderr.columns !== 40)) process.exit(92);
 if (JSON.stringify(Bun.argv.slice(2)) !== ${JSON.stringify(JSON.stringify(["search", "nixpkgs", packageName]))}) process.exit(91);
 process.stdout.write("\\x1b[32mprogress\\rfinished\\x1b[0m\\n");
 process.stderr.write("child diagnostic\\n");
@@ -240,12 +242,13 @@ process.exit(Number(process.env.CHILD_EXIT_CODE));
           const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
           const command = [process.execPath, import.meta.path, "find", packageName];
           const result = mode === "terminal"
-            ? await $`script -q -e -c ${command.map(quote).join(" ")} /dev/null`.env(env).quiet().nothrow()
+            ? await $`script -q -e -c ${`stty cols 40; ${command.map(quote).join(" ")}`} /dev/null`.env(env).quiet().nothrow()
             : await $`${command}`.env(env).quiet().nothrow();
           expect(result.exitCode).toBe(mode === "failure" ? 42 : 0);
           expect(result.stdout.toString()).toContain("\x1b[32mprogress\rfinished\x1b[0m");
           if (mode === "terminal") {
-            expect(result.stdout.toString()).toContain("child diagnostic");
+            // ONLCR must survive: LF alone produces staircase indentation.
+            expect(result.stdout.toString()).toContain("child diagnostic\r\n");
           } else {
             expect(result.stderr.toString()).toContain("child diagnostic\n");
             expect(result.stdout.toString()).toBe("\x1b[32mprogress\rfinished\x1b[0m\n");
