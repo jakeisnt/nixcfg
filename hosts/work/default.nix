@@ -107,8 +107,7 @@
 
   services.libinput.enable = true;
   services.tailscale = {
-    # Temporarily disabled; keep the saved configuration for re-enabling later.
-    enable = false;
+    enable = true;
     package = pkgs.unstable.tailscale;
     openFirewall = true;
     # Authenticate tailnet SSH connections using Tailscale identities.
