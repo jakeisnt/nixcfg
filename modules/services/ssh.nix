@@ -16,7 +16,6 @@ in {
     services.openssh = {
       enable = true;
       settings = {
-        X11Forwarding = true;
         KbdInteractiveAuthentication = false;
         PasswordAuthentication = false;
       };

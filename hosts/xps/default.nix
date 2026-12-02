@@ -13,10 +13,7 @@ with lib.my;
   services.fwupd.enable = true;
   services.libinput.enable = true;
 
-  programs.ssh = {
-    startAgent = true;
-    forwardX11 = true;
-  };
+  programs.ssh.startAgent = true;
 
   services.openssh.startWhenNeeded = true;
   services.getty.autologinUser = "jake";
