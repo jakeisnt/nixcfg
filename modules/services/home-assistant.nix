@@ -12,8 +12,8 @@ let
 in {
   options.modules.services.home-assistant = {
     enable = mkBoolOpt false;
-    # Serve the web UI only on these interfaces.
-    interfaces = mkOpt (types.listOf types.str) [ ];
+    # Serve the web UI only on these interfaces; see interfaces.nix.
+    interfaces = mkOpt (types.listOf types.str) config.modules.services.interfaces;
     thread = {
       # A Thread radio running OpenThread RCP firmware, such as
       # /dev/serial/by-id/usb-...  Leave null to use an existing border
