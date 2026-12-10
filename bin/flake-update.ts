@@ -34,13 +34,24 @@ async function main() {
     await $`notify-send 'NixOS update' ${message}`.nothrow();
   }
 
-  async function update() {
-    // Preserve failed attempts for inspection instead of overwriting their work.
-    if (existsSync(worktree)) {
+  // An interrupted or failed run leaves its worktree behind.  Discard it if it
+  // holds nothing but a regenerable flake.lock; preserve anything else.
+  async function removeLeftover(revision: string) {
+    const status = await $`git status --porcelain --untracked-files=all`.cwd(worktree).text();
+    const merged = await $`git merge-base --is-ancestor HEAD ${revision}`.cwd(worktree).nothrow();
+    if (!/^([ M]{2} flake\.lock\n)?$/.test(status) || merged.exitCode !== 0) {
       throw new Error(`Previous worktree exists: ${worktree}. Inspect and remove it with git worktree remove before retrying.`);
     }
+    const branch = (await $`git branch --show-current`.cwd(worktree).text()).trim();
+    console.log(`Removing leftover worktree from ${branch || "a previous run"}.`);
+    await $`git worktree remove --force ${worktree}`.cwd(repo);
+    if (branch.startsWith("updates/")) await $`git branch -D ${branch}`.cwd(repo);
+  }
+
+  async function update() {
     await $`git fetch origin ${base}`.cwd(repo);
     const revision = (await $`git rev-parse FETCH_HEAD`.cwd(repo).text()).trim();
+    if (existsSync(worktree)) await removeLeftover(revision);
     const branch = `updates/flake-${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")}`;
     await $`git worktree add -b ${branch} ${worktree} ${revision}`.cwd(repo);
     await $`nix flake update --flake . --impure`.cwd(worktree);
@@ -140,10 +151,31 @@ if (command === "flake" && arg === "update") {
         if (mode === "success") {
           expect(await Bun.file(env.BUILD_LOG).text()).toBe(".#checks.x86_64-linux.work\n.#checks.x86_64-linux.xps\n");
         }
-        if (mode === "failure") {
+        if (mode === "failure" || mode === "unexpected") {
+          const worktree = `${state}/worktree`;
+          const oldBranch = (await $`git -C ${worktree} branch --show-current`.env(env).text()).trim();
+          await Bun.sleep(1100); // Branch names have one-second resolution.
           const retry = await invoke();
           expect(retry.exitCode).toBe(1);
-          expect(retry.stdout.toString()).toContain("Previous worktree exists");
+          // A lone flake.lock change is discarded; anything else is preserved.
+          expect(retry.stdout.toString().includes("Previous worktree exists")).toBe(mode === "unexpected");
+          const branches = await $`git -C ${repo} branch --format="%(refname:short)"`.env(env).text();
+          expect(branches.includes(oldBranch)).toBe(mode === "unexpected");
+
+          if (mode === "failure") {
+            // An unpublished commit is preserved too.
+            await $`git -C ${worktree} commit -am unpublished`.env(env).quiet();
+            const refused = await invoke();
+            expect(refused.exitCode).toBe(1);
+            expect(refused.stdout.toString()).toContain("Previous worktree exists");
+            await $`git -C ${worktree} reset --hard main`.env(env).quiet();
+
+            // Once the cause is fixed, the next run recovers by itself.
+            await Bun.sleep(1100);
+            env.MODE = "success";
+            expect((await invoke()).exitCode).toBe(0);
+            expect(existsSync(worktree)).toBe(false);
+          }
         }
       } finally {
         rmSync(root, { recursive: true, force: true });
