@@ -57,6 +57,10 @@ in
   # The clock can reset on boot, making Tailscale's TLS login fail.
   # Wait for NTP before reconnecting with the saved Tailscale identity.
   services.timesyncd.enable = true;
+  # The kernel sets the system clock from the RTC when this driver loads.  Load
+  # it in the initrd, so that happens before systemd restores timesyncd's saved
+  # time; loaded later, a reset RTC would turn the clock back to 2021.
+  boot.initrd.kernelModules = [ "rtc_cmos" ];
   systemd.additionalUpstreamSystemUnits = [ "systemd-time-wait-sync.service" ];
   systemd.services.systemd-time-wait-sync.wantedBy = [ "time-sync.target" ];
   systemd.services.tailscaled = {
