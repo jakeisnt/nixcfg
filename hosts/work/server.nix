@@ -104,6 +104,8 @@ in
 
   ## Hosted services.
   modules.services.flake-update.enable = true;
+  # Terminal sessions, reached with `rex -S ssh://jake@work`.
+  modules.services.rex.enable = true;
   # Home automation with Matter sensors; the UI is reachable over Tailscale.
   modules.services.home-assistant.enable = true;
 }

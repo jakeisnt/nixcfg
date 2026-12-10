@@ -46,6 +46,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Rex, the terminal multiplexer (prebuilt stable channel).
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Pin Doom Emacs version
     doom-emacs = {
       url = "github:doomemacs/doomemacs/master";
