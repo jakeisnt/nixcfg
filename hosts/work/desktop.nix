@@ -1,13 +1,19 @@
 # The Framework's local Sway desktop, display and media.
+#
+# Sway and AirPlay mirroring are currently off: this is a terminal-only server.
+# Set both `enable`s at the bottom to bring the desktop back.
 { config, pkgs, lib, ... }:
 
+let
+  sway = config.modules.desktop.sway;
+in
 {
   # greetd owns the graphical session; keep shell logins as ordinary shells.
   modules.shell.loginInit = lib.mkForce "";
   home.configFile."nushell/login.nu" = lib.mkForce { text = ""; };
 
   # Keep a GUI available for the AirPlay receiver without disturbing tty1.
-  services.greetd = {
+  services.greetd = lib.mkIf sway.enable {
     enable = true;
     useTextGreeter = true;
     settings = {
@@ -22,9 +28,11 @@
       };
     };
   };
-  systemd.services.greetd.unitConfig.Conflicts = lib.mkForce [ "getty@tty2.service" ];
-  systemd.services.greetd.serviceConfig.TTYPath = lib.mkForce "/dev/tty2";
-  systemd.services."autovt@tty2".enable = false;
+  systemd.services.greetd = lib.mkIf sway.enable {
+    unitConfig.Conflicts = lib.mkForce [ "getty@tty2.service" ];
+    serviceConfig.TTYPath = lib.mkForce "/dev/tty2";
+  };
+  systemd.services."autovt@tty2" = lib.mkIf sway.enable { enable = false; };
 
   services.libinput.enable = true;
   # automount storage devices
@@ -64,7 +72,7 @@
 
   modules = {
     desktop.sway = {
-      enable = true;
+      enable = false;
       fancy = true;
       scale = 1.0;
     };
@@ -85,7 +93,8 @@
     services = {
       # Stream audio to AirPlay speakers, such as the Belkin receiver.
       airplay.sender.enable = true;
-      airplay.mirroring.enable = true;
+      # Receive iPhone screen mirroring; needs Sway.
+      airplay.mirroring.enable = false;
       # Desktop sharing over Tailscale; unauthenticated, so off (see module).
       wayvnc.enable = false;
     };

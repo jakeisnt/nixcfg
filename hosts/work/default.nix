@@ -1,5 +1,5 @@
 # Framework laptop (11th-gen Intel), run as an always-on home server that
-# also keeps a Sway desktop.  The roles live in separate files:
+# also keeps a Sway desktop (currently off).  The roles live in separate files:
 #   server.nix   power, Tailscale, remote access, firewall, hosted services
 #   desktop.nix  greetd/Sway session, display, audio, media
 { config, pkgs, inputs, lib, ... }:
