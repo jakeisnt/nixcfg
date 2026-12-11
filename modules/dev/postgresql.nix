@@ -17,6 +17,19 @@ in {
       # PostgreSQL 11, which has been removed from the current nixpkgs.
       package = pkgs.postgresql_18;
 
+      # Improvin's database dumps use PostGIS.
+      extensions = ps: [ ps.postgis ];
+
+      # `sid dump switch` connects as this user to drop and recreate the local
+      # database, and only a superuser can create the PostGIS extension.
+      ensureUsers = [{
+        name = config.user.name;
+        ensureClauses = {
+          login = true;
+          superuser = true;
+        };
+      }];
+
       # This is a local development database.  Permit passwordless connections
       # only through its Unix socket and loopback interfaces; PostgreSQL still
       # listens exclusively on localhost, so no remote client is trusted.
