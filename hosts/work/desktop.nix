@@ -92,7 +92,7 @@ in
     };
     services = {
       # Stream audio to AirPlay speakers, such as the Belkin receiver.
-      airplay.sender.enable = true;
+      airplay.sender.enable = false;
       # Receive iPhone screen mirroring; needs Sway.
       airplay.mirroring.enable = false;
       # Desktop sharing over Tailscale; unauthenticated, so off (see module).
