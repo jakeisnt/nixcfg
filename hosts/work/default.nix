@@ -50,6 +50,7 @@
     };
     dev = {
       ai.enable = true;
+      python.enable = true;
       # Local development database for Improvin.
       postgresql.enable = true;
       docker = {
