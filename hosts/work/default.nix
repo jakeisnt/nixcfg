@@ -59,6 +59,7 @@
     };
     shell = {
       git.enable = true;
+      onepassword.enable = true;
       file.enable = true;
       nushell.enable = true;
       gnupg = {
