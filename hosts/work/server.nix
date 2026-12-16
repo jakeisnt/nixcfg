@@ -108,6 +108,11 @@ in
 
   ## Hosted services.
   modules.services.flake-update.enable = true;
+  # DNS ad blocking for the LAN and the tailnet.
+  modules.services.blocky = {
+    enable = true;
+    hosts."work.home" = "192.168.0.229";
+  };
   # Terminal sessions, reached with `rex -S ssh://jake@work`.
   modules.services.rex.enable = true;
 }
