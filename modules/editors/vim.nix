@@ -5,6 +5,16 @@ with lib.my;
 let
   cfg = config.modules.editors.vim;
   launchNvim = "nvim -u ~/.config/nvim/init.lua";
+
+  # nvim-treesitter (main) with every grammar and its matching queries,
+  # merged into one plugin directory. Grammars ship as separate plugins
+  # (each depending on its query plugin), so walk the dependency tree.
+  treesitter = pkgs.unstable.vimPlugins.nvim-treesitter.withAllGrammars;
+  pluginClosure = p: [ p ] ++ concatMap pluginClosure (p.dependencies or [ ]);
+  treesitterWithGrammars = pkgs.symlinkJoin {
+    name = "nvim-treesitter-with-grammars-${treesitter.version}";
+    paths = unique (pluginClosure treesitter);
+  };
 in
 {
   options.modules.editors.vim = { enable = mkBoolOpt false; };
@@ -37,6 +47,10 @@ in
     ] ++ optional (!config.modules.dev.rust.enable) rust-analyzer; # rustaceanvim (rustup ships its own)
 
     modules.editors.tree-sitter.enable = true;
+
+    # Loaded by the nvim config's lazy spec when present; otherwise it
+    # falls back to a git checkout that compiles parsers on demand.
+    home.dataFile."nvim/nix/nvim-treesitter".source = treesitterWithGrammars;
 
     # env.VIMINIT = "let \\$MYVIMRC='\\$XDG_CONFIG_HOME/nvim/init.lua' | source \\$MYVIMRC";
 
