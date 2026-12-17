@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, ... }:
+{ config, lib, pkgs, ... }:
 
 with lib;
 with lib.my;
@@ -15,18 +15,12 @@ let
     #!${pkgs.bash}/bin/bash -l
     export PATH=$PATH:${lib.makeBinPath [ pkgs.git pkgs.sqlite pkgs.unzip ]}
     export SHELL=${pkgs.bash}/bin/bash
-    if [ ! -d $HOME/.emacs.d/.git ]; then
-      mkdir -p $HOME/.emacs.d
-      git -C $HOME/.emacs.d init
-    fi
     if [ ! -d $HOME/.config/doom ]; then
       git clone git@github.com:jakeisnt/doom.d.git $HOME/.config/doom
     fi
-    if [ $(git -C $HOME/.emacs.d rev-parse HEAD) != ${pkgs.doomEmacsRevision} ]; then
-      git -C $HOME/.emacs.d fetch https://github.com/hlissner/doom-emacs.git || true
-      git -C $HOME/.emacs.d checkout ${pkgs.doomEmacsRevision} || true
+    if [ ! -d $HOME/.emacs.d/.git ]; then
+      git clone https://github.com/doomemacs/doomemacs.git $HOME/.emacs.d
       $HOME/.emacs.d/bin/doom sync || true
-      YES=1 FORCE=1 $HOME/.emacs.d/bin/doom sync -u &
     fi
 
     exec ${myemacs}/bin/emacs --daemon
@@ -43,11 +37,6 @@ in {
   };
 
   config = mkIf cfg.enable {
-    nixpkgs.overlays = [
-      inputs.emacs-overlay.overlay
-      inputs.nur.overlay
-    ];
-
     # enable tree sitter grammars
     modules.editors.tree-sitter.enable = true;
 

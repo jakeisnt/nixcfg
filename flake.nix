@@ -18,31 +18,12 @@
     };
 
     nix-darwin = {
-      url = "github:LnL7/nix-darwin";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    home-manager-unstable = {
-      url = "github:nix-community/home-manager/master";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
-    nur = {
-      url = "github:nix-community/NUR";
-    };
-
-    emacs-overlay = {
-      url = "github:nix-community/emacs-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    spicetify-nix = {
-      url = "github:jakeisnt/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -51,15 +32,9 @@
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    # Pin Doom Emacs version
-    doom-emacs = {
-      url = "github:doomemacs/doomemacs/master";
-      flake = false;
-    };
   };
 
-  outputs = inputs@{ self, nixpkgs, nixpkgs-unstable, spicetify-nix, doom-emacs, ... }:
+  outputs = inputs@{ self, nixpkgs, nixpkgs-unstable, ... }:
     let
       inherit (lib) attrValues;
       inherit (lib.my) mapModules mapModulesRec mapHosts mapDarwinHosts;
@@ -78,13 +53,10 @@
             ++ (attrValues (builtins.removeAttrs self.overlays [ "default" ]));
         };
 
-      uPkgs = mkPkgs nixpkgs-unstable [
-        (self: super: { doomEmacsRevision = doom-emacs.rev; })
-      ];
+      uPkgs = mkPkgs nixpkgs-unstable [ ];
 
       pkgs = mkPkgs nixpkgs [
         (self: super: {
-          doomEmacsRevision = doom-emacs.rev;
           unstable = uPkgs;
         })
       ];
@@ -105,7 +77,6 @@
         default = final: prev: {
           unstable = uPkgs;
           my = self.packages."${system}";
-          extras = { inherit spicetify-nix; };
         };
       };
 

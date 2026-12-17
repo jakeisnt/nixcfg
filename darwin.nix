@@ -8,7 +8,7 @@ with lib.my;
 with inputs; {
   imports =
     [
-      inputs."home-manager-unstable".darwinModules.home-manager
+      inputs.home-manager.darwinModules.home-manager
       inputs.determinate.darwinModules.default
     ]
     ++ [

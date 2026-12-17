@@ -82,7 +82,7 @@ lib.makeExtensible (_: rec {
   mkDarwinHost = path: attrs @ { system ? "aarch64-darwin", ... }:
     let
       hostname = removeSuffix ".nix" (baseNameOf path);
-      darwinPkgs = import inputs.nixpkgs-unstable {
+      darwinPkgs = import inputs.nixpkgs {
         inherit system;
         config.allowUnfree = true;
         overlays = [
@@ -95,7 +95,7 @@ lib.makeExtensible (_: rec {
           })
         ];
       };
-      darwinLib = inputs.nixpkgs-unstable.lib.extend (self: super: {
+      darwinLib = inputs.nixpkgs.lib.extend (self: super: {
         my = import ./lib.nix { inputs = inputs; lib = self; pkgs = darwinPkgs; };
       });
     in
