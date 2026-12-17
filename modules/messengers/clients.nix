@@ -14,7 +14,6 @@ in {
     slack.enable    = mkBoolOpt false;
     deltachat.enable = mkBoolOpt false;
     signal.enable   = mkBoolOpt false;
-    discord.enable  = mkBoolOpt false;
   };
 
   config = mkMerge [
@@ -29,10 +28,6 @@ in {
     })
     (mkIf config.modules.messengers.signal.enable {
       user.packages = if hasSway then [ pkgs.signal-desktop ] else [ pkgs.signal-cli ];
-    })
-    (mkIf config.modules.messengers.discord.enable {
-      # Use bleeding-edge discord to avoid the "update required" soft-lock screen.
-      user.packages = if hasSway then [ pkgs.unstable.discord ] else [ pkgs.cordless ];
     })
   ];
 }
