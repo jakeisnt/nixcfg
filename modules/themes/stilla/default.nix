@@ -116,10 +116,6 @@ in {
           monospace = [ "Berkeley Mono" ]; # was fira code
         };
       };
-
-      home.configFile = mkIf config.modules.editors.vim.enable {
-        "nvim/theme.vim" = { text = "colorscheme stilla"; };
-      };
     }
   ]);
 }
