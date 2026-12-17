@@ -11,7 +11,6 @@ in
 
   config = mkIf cfg.enable {
     programs.neovim = {
-      package = pkgs.unstable.neovim-unwrapped; # switch from (neovim-nightly)
       enable = true;
       defaultEditor = false; # this is configured by me elsewhere
     };
