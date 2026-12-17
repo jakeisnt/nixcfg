@@ -10,6 +10,7 @@ in {
     user.packages = with pkgs;
       [
         git
+        git-lfs
         gitflow
         gh
         git-open
