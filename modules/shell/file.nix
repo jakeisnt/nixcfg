@@ -14,11 +14,13 @@ in {
       joshuto # tui file browser
       poppler-utils # pdf preview
       ffmpegthumbnailer # video thumbnails
+      bat # text file viewer
+      mediainfo # image and video metadata viewer
+    ] ++ optionals config.modules.desktop.sway.enable [
+      # Graphical openers, only useful with a local desktop.
       xdg-utils # xdg-open is used a lot
       feh # image viewer
       zathura # pdf viewer
-      bat # text file viewer
-      mediainfo # image and video metadata viewer
       mpv # video and audio player
     ];
 

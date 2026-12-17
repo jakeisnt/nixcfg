@@ -29,7 +29,7 @@ in {
       jack.enable = true;
     };
 
-    user.packages = with pkgs; [
+    user.packages = with pkgs; optionals config.modules.desktop.sway.enable [
       # dynamically linked to; supports camera connection
       libcamera
     ];

@@ -98,7 +98,7 @@ in {
     }
 
     # Desktop theming
-    {
+    (mkIf config.modules.desktop.sway.enable {
       user.packages = with pkgs;
         [ yaru-theme zafiro-icons openzone-cursors ];
       fonts = {
@@ -116,6 +116,6 @@ in {
           monospace = [ "Berkeley Mono" ]; # was fira code
         };
       };
-    }
+    })
   ]);
 }

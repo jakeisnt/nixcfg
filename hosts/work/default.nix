@@ -26,19 +26,27 @@
     dhcpcd.enable = false;
     networkmanager = {
       enable = true;
-      wifi.powersave = false; # no wifi lag
     };
   };
+  # Wi-Fi joins the same network as Ethernet, so it is no fallback; Bluetooth
+  # is unused.  Leave both radios without drivers.
+  boot.blacklistedKernelModules = [ "iwlwifi" "iwlmvm" "btusb" ];
 
   user.packages = with pkgs; [
     ripgrep
     fzf
     nil
-    tmux
-    zellij
-    # Cloudflare Workers deployment and local-development tooling.
-    wrangler
+    # Cloudflare Workers deployment and local-development tooling.  nixpkgs'
+    # wrangler ships its whole pnpm workspace (about 2 GB); fetch the published
+    # CLI through bunx instead.  A project's own node_modules copy wins.
+    (writeShellScriptBin "wrangler" ''
+      export PATH=${lib.makeBinPath [ nodejs-slim ]}:"$PATH"
+      exec ${bun}/bin/bunx wrangler@4 "$@"
+    '')
   ];
+
+  # Run prebuilt binaries from npm, such as wrangler's workerd, unpatched.
+  programs.nix-ld.enable = true;
 
   programs.ssh.startAgent = true;
 

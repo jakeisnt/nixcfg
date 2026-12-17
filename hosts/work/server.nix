@@ -34,13 +34,28 @@ in
   # keeps a closed, always-on laptop hot.
   powerManagement.cpuFreqGovernor = "powersave";
   # Firmware updates (fwupdmgr) and EC inspection (framework_tool).
-  services.fwupd.enable = true;
+  services.fwupd = {
+    enable = true;
+    # The daemon is D-Bus activated; let it exit once a check is done.
+    daemonSettings.IdleTimeout = 300;
+  };
+  # Refresh firmware metadata with the weekly flake update, not hourly.
+  systemd.timers.fwupd-refresh.timerConfig.OnCalendar =
+    [ "" config.modules.services.flake-update.calendar ];
   environment.systemPackages = [ pkgs.framework-tool ];
   # Warn logged-in users when the NVMe reports trouble.
   services.smartd = {
     enable = true;
     notifications.wall.enable = true;
   };
+  # Swap to compressed RAM first; the disk swap partition remains a fallback.
+  # Idle pages from long-running dev servers then cost a little CPU to recall
+  # instead of NVMe round trips.
+  zramSwap.enable = true;
+  # Builds, garbage collection and store optimisation (the weekly flake-update
+  # among them) yield the CPU and disk to interactive work.
+  nix.daemonCPUSchedPolicy = "idle";
+  nix.daemonIOSchedClass = "idle";
   # Bound the journal; the root disk is shared with the Nix store.
   services.journald.extraConfig = ''
     SystemMaxUse=1G

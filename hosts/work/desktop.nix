@@ -34,10 +34,14 @@ in
   };
   systemd.services."autovt@tty2" = lib.mkIf sway.enable { enable = false; };
 
+  # Without the desktop theme's fonts, headless Chrome still needs Latin,
+  # symbol and emoji coverage to render pages and screenshots faithfully.
+  fonts.enableDefaultPackages = true;
+
   services.libinput.enable = true;
-  # automount storage devices
-  services.devmon.enable = true;
-  security.rtkit.enable = true;
+  # Automount storage devices, only for a local desktop session.
+  services.devmon.enable = sway.enable;
+  security.rtkit.enable = config.modules.hardware.audio.enable;
 
   user.extraGroups = [
     # unprivileged access to storage devices
@@ -76,20 +80,13 @@ in
       fancy = true;
       scale = 1.0;
     };
+    # Chrome also serves headless browser automation (Puppeteer).
     browsers = {
       default = "chrome";
       chrome.enable = true;
     };
-    hardware.audio.enable = true;
-    media = {
-      recording.enable = true;
-      recording.video.obs.enable = false;
-      # Generative music, played to the AirPlay speakers without a login.
-      supercollider = {
-        enable = true;
-        headless = true;
-      };
-    };
+    # Off until it is wanted for audio experiments; AirPlay needs it.
+    hardware.audio.enable = false;
     services = {
       # Stream audio to AirPlay speakers, such as the Belkin receiver.
       airplay.sender.enable = false;
