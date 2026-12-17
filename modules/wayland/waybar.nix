@@ -10,13 +10,7 @@ in {
   options.modules.wayland.waybar = { enable = mkBoolOpt false; };
 
   config = mkIf cfg.enable {
-    user.packages = with pkgs;
-      [
-        (if config.modules.hardware.audio.enable then
-          waybar.override { pulseSupport = true; }
-        else
-          waybar)
-      ];
+    user.packages = [ pkgs.waybar ];
     home.configFile = {
       "waybar/config".source = mkOutOfStoreSymlink "${configDir}/waybar/config";
 

@@ -55,7 +55,7 @@ in {
 
       ## Doom dependencies
       git
-      (ripgrep.override { withPCRE2 = true; })
+      ripgrep
       gnutls # for TLS connectivity
 
       ## Optional dependencies
