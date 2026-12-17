@@ -9,7 +9,7 @@
   inputs = {
     # Two inputs so I can track them separately at different rates.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/master";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # Determinate Nix: Determinate Systems' Nix distribution plus determinate-nixd.
     # Do not make this follow nixpkgs; it must use its own pinned, cached Nix.
