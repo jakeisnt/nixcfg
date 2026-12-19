@@ -2,9 +2,34 @@
 #
 # Set up and enforce XDG compliance. Other modules will take care of their own,
 # but this takes care of the general cases.
-{ config, home-manager, ... }: {
+{ config, home-manager, ... }:
+let
+  home = config.users.users.${config.user.name}.home;
+in {
   ### A tidy $HOME is a tidy mind
-  home-manager.users.${config.user.name}.xdg.enable = true;
+  home-manager.users.${config.user.name}.xdg = {
+    enable = true;
+    # Lowercase user directories (~/downloads, not ~/Downloads).  The file
+    # ~/.config/user-dirs.dirs is what browsers and portals read; the session
+    # variables below match it.
+    userDirs = {
+      enable = true;
+      setSessionVariables = false;
+      desktop = "${home}/desktop";
+      documents = "${home}/documents";
+      download = "${home}/downloads";
+      music = "${home}/music";
+      pictures = "${home}/pictures";
+      projects = "${home}/projects";
+      publicShare = "${home}/public";
+      templates = "${home}/templates";
+      videos = "${home}/videos";
+    };
+  };
+  # Create only the downloads folder; the rest appear when something uses them.
+  systemd.tmpfiles.rules = [
+    "d ${home}/downloads 0755 ${config.user.name} users -"
+  ];
 
   environment = {
     sessionVariables = {
@@ -16,13 +41,12 @@
       XDG_DATA_HOME = "$HOME/.local/share";
       XDG_BIN_HOME = "$HOME/.local/bin";
 
-      # Prevent auto-creation of ~/Desktop. The trailing slash is necessary; see
-      # https://bugzilla.mozilla.org/show_bug.cgi?id=1082717
-      XDG_DESKTOP_DIR = "$HOME/";
-      XDG_DOWNLOAD_DIR = "$HOME/";
-      XDG_DOWNLOADS_DIR = "$HOME/";
-      XDG_PICTURES_DIR = "$HOME/pics/";
-      XDG_MUSIC_DIR = "$HOME/music/";
+      # Match xdg.userDirs above.
+      XDG_DESKTOP_DIR = "$HOME/desktop";
+      XDG_DOWNLOAD_DIR = "$HOME/downloads";
+      XDG_DOWNLOADS_DIR = "$HOME/downloads";
+      XDG_PICTURES_DIR = "$HOME/pictures";
+      XDG_MUSIC_DIR = "$HOME/music";
     };
     variables = {
       # Conform more programs to XDG conventions. The rest are handled by their
