@@ -16,7 +16,8 @@ let
     export PATH=$PATH:${lib.makeBinPath [ pkgs.git pkgs.sqlite pkgs.unzip ]}
     export SHELL=${pkgs.bash}/bin/bash
     if [ ! -d $HOME/.config/doom ]; then
-      git clone git@github.com:jakeisnt/doom.d.git $HOME/.config/doom
+      git clone https://github.com/jakeisnt/doom.d.git $HOME/.config/doom
+      git -C $HOME/.config/doom remote set-url --push origin git@github.com:jakeisnt/doom.d.git
     fi
     if [ ! -d $HOME/.emacs.d/.git ]; then
       git clone https://github.com/doomemacs/doomemacs.git $HOME/.emacs.d

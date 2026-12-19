@@ -289,6 +289,27 @@
         "type": "github"
       }
     },
+    "pm": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1797690844,
+        "narHash": "sha256-lDDE75HVaCi0kLALtChoHBdylIPd6ApR5N3GgLbtz70=",
+        "owner": "jakeisnt",
+        "repo": "pm",
+        "rev": "405cef2ff4e240e6cfd97ebfb346f780e5c01d64",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jakeisnt",
+        "repo": "pm",
+        "type": "github"
+      }
+    },
     "rex": {
       "inputs": {
         "nixpkgs": [
@@ -313,7 +334,29 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "pm": "pm",
         "rex": "rex"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "pm",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797666009,
+        "narHash": "sha256-gPhZtT84P9Pfr4iiGoQPn3jgxgXrdl/mejqc9wBjgiU=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "de366177c8e99842f0abb5cc74fcff8dadda5e9e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     }
   },

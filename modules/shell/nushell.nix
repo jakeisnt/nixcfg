@@ -1,4 +1,4 @@
-{ config, options, pkgs, lib, ... }:
+{ config, options, pkgs, lib, inputs, ... }:
 
 with lib;
 with lib.my;
@@ -23,6 +23,8 @@ in {
       nushell
       starship
       bat
+      # `p`, wrapped by the cd hook in config/nushell/config.nu.
+      inputs.pm.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
 
     home.configFile = {

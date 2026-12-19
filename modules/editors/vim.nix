@@ -52,6 +52,17 @@ in
     # falls back to a git checkout that compiles parsers on demand.
     home.dataFile."nvim/nix/nvim-treesitter".source = treesitterWithGrammars;
 
+    # The config is its own repository, edited in place.  Clone it on a fresh
+    # machine over HTTPS (SSH keys may not be restored yet); push over SSH.
+    home-manager.users.${config.user.name}.home.activation.nvimConfig =
+      inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        nvim_dir="$XDG_CONFIG_HOME/nvim"
+        if [ ! -e "$nvim_dir/init.lua" ] && [ ! -e "$nvim_dir/.git" ]; then
+          $DRY_RUN_CMD ${pkgs.git}/bin/git clone https://github.com/jakeisnt/vimrc.git "$nvim_dir"
+          $DRY_RUN_CMD ${pkgs.git}/bin/git -C "$nvim_dir" remote set-url --push origin git@github.com:jakeisnt/vimrc.git
+        fi
+      '';
+
     # env.VIMINIT = "let \\$MYVIMRC='\\$XDG_CONFIG_HOME/nvim/init.lua' | source \\$MYVIMRC";
 
     environment.shellAliases = {

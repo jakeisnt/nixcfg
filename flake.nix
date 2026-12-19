@@ -27,6 +27,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # pm, the project manager CLI (`p`).
+    pm = {
+      url = "github:jakeisnt/pm";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Rex, the terminal multiplexer (prebuilt stable channel).
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";

@@ -19,5 +19,12 @@ in {
       [ bun ]
       ++ (optionals cfg.codex.enable [ unstable.codex ])
       ++ (optionals cfg.claude.enable [ unstable.claude-code ]);
+
+    # Global Claude instructions, tracked in this repository.  Link to the
+    # checkout rather than the store so `/memory` edits stay writable.
+    home-manager.users.${config.user.name} = mkIf cfg.claude.enable ({ config, ... }: {
+      home.file.".claude/CLAUDE.md".source =
+        config.lib.file.mkOutOfStoreSymlink "/etc/nixos/config/claude/CLAUDE.md";
+    });
   };
 }

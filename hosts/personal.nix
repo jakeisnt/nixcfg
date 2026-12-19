@@ -24,6 +24,13 @@ with lib.my;
     ${username} = { inherit hashedPassword; };
   };
 
+  # Formerly a hand-written ~/.ssh/config.
+  programs.ssh.extraConfig = ''
+    Host gitlab.com
+      PreferredAuthentications publickey
+      IdentityFile ~/.ssh/id_gitlab_2
+  '';
+
   user.extraGroups = [
     "networkmanager"
   ];
