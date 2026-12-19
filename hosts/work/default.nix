@@ -19,6 +19,8 @@
     systemd-boot.enable = true;
     efi.canTouchEfiVariables = true;
   };
+  # Keep the ESP, and systemd-boot's random seed on it, private to root.
+  fileSystems."/boot".options = [ "fmask=0077" "dmask=0077" ];
 
   networking = {
     useDHCP = false;
