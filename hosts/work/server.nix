@@ -52,6 +52,9 @@ in
   # Idle pages from long-running dev servers then cost a little CPU to recall
   # instead of NVMe round trips.
   zramSwap.enable = true;
+  # Recalling a page from zram costs far less than a disk read, so prefer
+  # swapping idle anonymous pages over dropping file cache.
+  boot.kernel.sysctl."vm.swappiness" = 180;
   # Builds, garbage collection and store optimisation (the weekly flake-update
   # among them) yield the CPU and disk to interactive work.
   nix.daemonCPUSchedPolicy = "idle";
