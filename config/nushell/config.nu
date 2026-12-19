@@ -25,3 +25,14 @@ $env.config = {
   }
 
 source ~/.cache/starship/init.nu
+
+# >>> p hook >>>
+def --env --wrapped p [...args] {
+  let f = (mktemp -t p-cd.XXXXXX)
+  let ok = try { with-env { PM_CD_FILE: $f } { ^p ...$args }; true } catch { false }
+  let dest = (open --raw $f | str trim)
+  rm -f $f
+  if ($dest | is-not-empty) { cd $dest }
+  if not $ok { error make --unspanned { msg: "p failed" } }
+}
+# <<< p hook <<<

@@ -34,6 +34,7 @@ $env.NU_PLUGIN_DIRS = [
 # Add /bin to path
 $env.PATH = ($env.PATH | split row (char esep) | prepend '/etc/nixos/bin')
 $env.PATH = ($env.PATH | split row (char esep) | prepend $'($env.HOME)/.emacs.d/bin')
+$env.PATH = ($env.PATH | split row (char esep) | prepend $'($env.HOME)/.cargo/bin')
 
 $env.EDITOR = 'nvim';
 
