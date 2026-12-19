@@ -14,8 +14,15 @@ with lib.my;
   # Only allow user creation through Nix
   users.mutableUsers = false;
 
-  users.users.root.password = "jake";
-  users.users.${username}.password = "jake";
+  # One password hash, shared by root and the user.  This repository is public,
+  # so the hash is offline-crackable: the password behind it must be strong
+  # and used nowhere else.  Generate with `mkpasswd -m yescrypt`.
+  users.users = let
+    hashedPassword = removeSuffix "\n" (readFile ../keys/password.hash);
+  in {
+    root = { inherit hashedPassword; };
+    ${username} = { inherit hashedPassword; };
+  };
 
   user.extraGroups = [
     "networkmanager"
