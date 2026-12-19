@@ -40,10 +40,10 @@
     nil
     # Cloudflare Workers deployment and local-development tooling.  nixpkgs'
     # wrangler ships its whole pnpm workspace (about 2 GB); fetch the published
-    # CLI through bunx instead.  A project's own node_modules copy wins.
+    # CLI through bunx instead, pinned so every run uses the same release.  A project's own node_modules copy wins.
     (writeShellScriptBin "wrangler" ''
       export PATH=${lib.makeBinPath [ nodejs-slim ]}:"$PATH"
-      exec ${bun}/bin/bunx wrangler@4 "$@"
+      exec ${bun}/bin/bunx wrangler@4.176.0 "$@"
     '')
   ];
 

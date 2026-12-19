@@ -44,8 +44,9 @@ group ID, repair it deterministically with:
 The repair asks for confirmation before uninstalling Nix. Automation must use
 `--repair-nix --yes` explicitly.
 
-The Darwin user is detected from the account running the command, so the
-configuration does not require the account to be named `jake`.
+The Darwin user is declared by `user.name` in `hosts/darwin/mac/default.nix`.
+The bootstrap stops if it differs from the account running the command; set it
+to your short username, commit, and rerun.
 
 Set `DOTFILES` when the checkout is not the script's parent directory, or set
 `DARWIN_TARGET` when adding another Darwin host. After activation, use

@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 
 const REPO = process.env.DOTFILES_REPO || "https://github.com/jakeisnt/nixcfg.git";
 const TARGET = process.env.DARWIN_TARGET || "mac";
-const DARWIN_USER = process.env.DARWIN_USER || userInfo().username;
+const CURRENT_USER = userInfo().username;
 
 function expandPath(path: string): string {
   return resolve(path.replace(/^~(?=\/|$)/, homedir()));
@@ -45,6 +45,17 @@ async function run(command: string[]): Promise<ShellOutput> {
 async function runInteractive(command: string[]): Promise<number> {
   const child = Bun.spawn(command, { stdio: ["inherit", "inherit", "inherit"] });
   return child.exited;
+}
+
+// The flake evaluates purely, so the account is declared in the host file
+// instead of read from the environment.  Refuse to activate for another user.
+async function requireConfiguredUser(flake: string): Promise<void> {
+  const result = await run(["nix", "--extra-experimental-features", "nix-command flakes", "eval", "--raw", `${flake}#darwinConfigurations.${TARGET}.config.user.name`]);
+  if (result.exitCode !== 0) fail(`could not evaluate the ${TARGET} user:\n${result.stderr.toString()}`);
+  const configured = result.stdout.toString().trim();
+  if (configured !== CURRENT_USER) {
+    fail(`${TARGET} is configured for user "${configured}", but you are "${CURRENT_USER}".\nSet user.name = "${CURRENT_USER}"; in hosts/darwin/${TARGET}/default.nix, commit it, and rerun.`);
+  }
 }
 
 async function commandExists(command: string): Promise<boolean> {
@@ -197,7 +208,7 @@ export async function main(args = Bun.argv.slice(2)): Promise<void> {
   const assumeYes = values.yes ?? false;
   if (process.platform !== "darwin") fail("darwin-bootstrap must run on macOS");
   if (process.arch !== "arm64") fail("this configuration currently supports Apple Silicon (arm64) only");
-  if (process.getuid?.() === 0 || !DARWIN_USER || DARWIN_USER === "root") fail("run this as your normal user; the script invokes sudo when needed");
+  if (process.getuid?.() === 0 || !CURRENT_USER || CURRENT_USER === "root") fail("run this as your normal user; the script invokes sudo when needed");
 
   const flake = flakePath();
   await downloadFlake(flake);
@@ -209,13 +220,14 @@ export async function main(args = Bun.argv.slice(2)): Promise<void> {
   }
 
   process.chdir(flake);
+  await requireConfiguredUser(flake);
   await prepareDarwinEtc(assumeYes);
   let exitCode: number;
   if (await commandExists("darwin-rebuild")) {
-    exitCode = await runInteractive(["sudo", "darwin-rebuild", "switch", "--flake", `${flake}#${TARGET}`, "--option", "pure-eval", "no"]);
+    exitCode = await runInteractive(["sudo", "darwin-rebuild", "switch", "--flake", `${flake}#${TARGET}`]);
   } else {
     console.log("darwin-rebuild is not installed; evaluating and activating nix-darwin once.");
-    exitCode = await runInteractive(["sudo", "nix", "--extra-experimental-features", "nix-command flakes", "run", "nix-darwin", "--", "switch", "--flake", `${flake}#${TARGET}`, "--option", "pure-eval", "no"]);
+    exitCode = await runInteractive(["sudo", "nix", "--extra-experimental-features", "nix-command flakes", "run", "nix-darwin", "--", "switch", "--flake", `${flake}#${TARGET}`]);
   }
   if (exitCode !== 0) process.exitCode = exitCode;
 }

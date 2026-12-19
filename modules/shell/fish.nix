@@ -22,7 +22,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    users.users.${username}.shell = pkgs.fish;
+    users.users.${config.user.name}.shell = pkgs.fish;
 
     programs.fish = {
       enable = true;

@@ -90,12 +90,11 @@ async function rebuild(options: Options): Promise<void> {
   if (platform() === "darwin") {
     await runCommand([
       "darwin-rebuild", "switch", "--flake", `${flake}#${darwinTarget()}`,
-      "--option", "pure-eval", "no",
     ]);
   } else {
     await runCommand([
       "sudo", "nixos-rebuild", "switch", "--flake", flake,
-      "--option", "pure-eval", "no", ...DETERMINATE_BOOTSTRAP_OPTIONS,
+      ...DETERMINATE_BOOTSTRAP_OPTIONS,
     ]);
   }
 }
@@ -105,12 +104,11 @@ async function build(): Promise<void> {
   if (platform() === "darwin") {
     await runCommand([
       "nix", "build", `${flake}#darwinConfigurations.${darwinTarget()}.system`,
-      "--option", "pure-eval", "no",
     ]);
   } else {
     await runCommand([
       "sudo", "nixos-rebuild", "build", "--flake", flake,
-      "--option", "pure-eval", "no", ...DETERMINATE_BOOTSTRAP_OPTIONS,
+      ...DETERMINATE_BOOTSTRAP_OPTIONS,
     ]);
   }
 }
@@ -126,7 +124,6 @@ async function check(): Promise<void> {
   if (platform() === "darwin") {
     await runCommand([
       "nix", "build", `${flake}#checks.aarch64-darwin.${darwinTarget()}`,
-      "--option", "pure-eval", "no",
     ]);
     return;
   }
@@ -134,7 +131,7 @@ async function check(): Promise<void> {
   for (const target of LINUX_CHECK_TARGETS) {
     await runCommand([
       "nix", "build", `${flake}#checks.x86_64-linux.${target}`,
-      "--option", "pure-eval", "no", ...DETERMINATE_BOOTSTRAP_OPTIONS,
+      ...DETERMINATE_BOOTSTRAP_OPTIONS,
     ]);
   }
 }
@@ -142,7 +139,7 @@ async function check(): Promise<void> {
 async function upgrade(options: Options): Promise<void> {
   requireConfirmation("upgrade", options);
   const flake = flakePath();
-  await runCommand(["nix", "flake", "update", "--flake", flake, "--impure", "--commit-lock-file"]);
+  await runCommand(["nix", "flake", "update", "--flake", flake, "--commit-lock-file"]);
   await rebuild(options);
 }
 

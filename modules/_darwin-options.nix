@@ -14,6 +14,9 @@
 
 with lib;
 with lib.my;
+let
+  home = "/Users/${config.user.name}";
+in
 {
   options = with types; {
     user = {
@@ -43,12 +46,12 @@ with lib.my;
     home-manager = {
       useUserPackages = true;
       backupFileExtension = "before-home-manager";
-      users.${username} = {
+      users.${config.user.name} = {
         home = {
           enableNixpkgsReleaseCheck = false;
           file          = mkAliasDefinitions options.home.file;
           stateVersion  = "24.11";
-          homeDirectory = builtins.toPath darwinHomeDir;
+          homeDirectory = home;
           packages      = mkAliasDefinitions options.user.packages;
         };
         manual = {
@@ -64,17 +67,17 @@ with lib.my;
       };
     };
 
-    users.users.${username} =
+    users.users.${config.user.name} =
       {
-        home = builtins.toPath darwinHomeDir;
+        inherit home;
       }
       // optionalAttrs (config.user.shell != null) {
         shell = config.user.shell;
       };
 
     determinateNix.customSettings = {
-      trusted-users = [ "root" username ];
-      allowed-users = [ "root" username ];
+      trusted-users = [ "root" config.user.name ];
+      allowed-users = [ "root" config.user.name ];
     };
 
     env.PATH = [ "$XDG_CONFIG_HOME/dotfiles/bin" "$PATH" ];

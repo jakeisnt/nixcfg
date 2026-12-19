@@ -135,12 +135,9 @@ lib.makeExtensible (_: rec {
   configDir = "${dotFilesDir}/config";
   binDir = "${dotFilesDir}/bin";
   themesDir = "${modulesDir}/themes";
-  username =
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then let name = builtins.getEnv "DARWIN_USER"; in if name == "" then "jake" else name
-    else "jake";
+  # Hosts may override this through the user.name option.
+  username = "jake";
   homeDir = "/home/${username}";
-  darwinHomeDir = "/Users/${username}";
 
   mkOutOfStoreSymlink = path:
     let pathStr = toString path; in

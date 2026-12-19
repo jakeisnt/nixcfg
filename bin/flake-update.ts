@@ -54,7 +54,7 @@ async function main() {
     if (existsSync(worktree)) await removeLeftover(revision);
     const branch = `updates/flake-${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")}`;
     await $`git worktree add -b ${branch} ${worktree} ${revision}`.cwd(repo);
-    await $`nix flake update --flake . --impure`.cwd(worktree);
+    await $`nix flake update --flake .`.cwd(worktree);
     if (!(await $`git status --porcelain --untracked-files=all`.cwd(worktree).text())) {
       await $`git worktree remove ${worktree}`.cwd(repo);
       await notify("No flake updates available.");
@@ -68,7 +68,7 @@ async function main() {
       throw new Error("No valid Linux checks discovered.");
     }
     for (const target of targets) {
-      await $`nix build ${`.#checks.x86_64-linux.${target}`} --no-link --option pure-eval no`.cwd(worktree);
+      await $`nix build ${`.#checks.x86_64-linux.${target}`} --no-link`.cwd(worktree);
     }
     await $`git add flake.lock`.cwd(worktree);
     await $`git diff --cached --check`.cwd(worktree);
