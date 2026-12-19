@@ -77,42 +77,82 @@ From the checkout, use `bun bin/airplay-scan.ts` with `avahi-browse` and GNU
 ## Installation
 
 For a configuration-only audit, use `nix flake check --all-systems --no-build`.
+What a fresh install does not yet restore (secrets, data, unmanaged dotfiles)
+is tracked in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
 
-It's often the case that older version of Linux don't have support for utilities you want,
-and it's nice to have access to a graphical installer for most of the process - which none of the nightly NixOS ISOs support.
+### NixOS
 
-Move the installer ISO to a flash drive (`mv path/to/firmware.iso drive-address`) and make sure to `sync` afterwards.
+1. Write the [NixOS minimal ISO](https://nixos.org/download/#nixos-iso) to a
+   USB drive, boot it, and connect to the network (`nmtui` for Wi-Fi).
+   Then become root and enable flakes for this shell:
 
-After following the default NixOS install instructions off of that flash drive:
+   ``` sh
+   sudo -i
+   export NIX_CONFIG="experimental-features = nix-command flakes"
+   ```
 
-1. Enter a shell with the necessary dependencies.
+2. Partition and format the disk.  Filesystems are mounted by label, so use
+   the labels the host's `hardware-configuration.nix` expects.  For `work`
+   (`nixos`, `boot`, `swap`) on an NVMe disk:
 
-``` sh
-nix-shell -p git nixFlakes
-```
+   ``` sh
+   disk=/dev/nvme0n1
+   parted "$disk" -- mklabel gpt
+   parted "$disk" -- mkpart ESP fat32 1MiB 1GiB
+   parted "$disk" -- set 1 esp on
+   parted "$disk" -- mkpart swap linux-swap 1GiB 33GiB
+   parted "$disk" -- mkpart root ext4 33GiB 100%
+   mkfs.fat -F 32 -n boot "${disk}p1"
+   mkswap -L swap "${disk}p2"
+   mkfs.ext4 -L nixos "${disk}p3"
+   mount /dev/disk/by-label/nixos /mnt
+   mount --mkdir -o umask=077 /dev/disk/by-label/boot /mnt/boot
+   swapon /dev/disk/by-label/swap
+   ```
 
-2. Clone this repository into the configuration folder.
+3. Clone this repository to `/etc/nixos` on the new system.  Use HTTPS: the
+   SSH keys are not on the machine yet.
 
-``` sh
-chown -R nixos /mnt/boot/nixos
-git clone https://github.com/jakeisnt/nixcfg /mnt/boot/nixos
-```
-3. Generate a configuration for this machine (ensure that you've mounted swap space)
+   ``` sh
+   nix-shell -p git --run \
+     'git clone https://github.com/jakeisnt/nixcfg /mnt/etc/nixos'
+   cd /mnt/etc/nixos
+   ```
 
-``` sh
-nixos-generate-config --root /mnt
-mv configuration.nix hosts/$HOSTNAME/default.nix
-mv hardware-configuration.nix hosts/$HOSTNAME/
-```
+4. **New hardware only:** add a host.  Its directory name is its hostname.
 
-4. Reference previous configurations when rewriting `default.nix` to use the desired format.
-Do not mess this up; make sure you give yourself things like a window manager and internet access. remember to import `../personal.nix` from `default.nix` in addition to the hardware configuration.
+   ``` sh
+   host=newname
+   mkdir hosts/$host
+   cp hosts/work/default.nix hosts/$host/   # then edit: hostname, hardware, modules
+   nixos-generate-config --root /mnt --show-hardware-config \
+     > hosts/$host/hardware-configuration.nix
+   git add hosts/$host   # flakes ignore untracked files
+   ```
 
-5. Install the configuration.
-``` sh
+   Replace generated `by-uuid` paths with the labels from step 2, so a
+   reformat does not need a config change.  Reinstalling an existing host
+   skips this step.
 
-nixos-install --root /mnt --impure --flake .#$HOSTNAME
-```
+5. Install.  User and root passwords come from `keys/password.hash`, so skip
+   the root password prompt.  The extra cache supplies Determinate Nix, which
+   the installer's Nix is not yet configured to fetch.
 
-You should be set! Reboot into the machine you've just configured.
-Make sure to commit to this repository with that machine's configuration.
+   ``` sh
+   nixos-install --no-root-passwd --flake /mnt/etc/nixos#$host \
+     --option extra-substituters https://install.determinate.systems \
+     --option extra-trusted-public-keys \
+       cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM=
+   chown -R 1000:root /mnt/etc/nixos
+   reboot
+   ```
+
+6. After logging in, restore what the flake does not hold yet (see
+   `REPRODUCIBILITY.md`): SSH and GPG keys, `tailscale up`, `gh auth login`.
+   Then point the checkout at SSH, commit any new host, and push:
+
+   ``` sh
+   cd /etc/nixos
+   git remote set-url origin git@github.com:jakeisnt/nixcfg.git
+   hey rebuild
+   ```
