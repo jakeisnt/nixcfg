@@ -34,6 +34,14 @@ in {
         max-cache-ttl ${toString cfg.cacheTTL}
       '';
     };
+
+    # Home Manager creates GNUPGHOME world-readable when it links the files
+    # above; gpg warns about that ("unsafe permissions on homedir").
+    home-manager.users.${config.user.name} = { config, lib, ... }: {
+      home.activation.gnupgPermissions = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        $DRY_RUN_CMD chmod 700 ${lib.escapeShellArg "${config.xdg.configHome}/gnupg"}
+      '';
+    };
   } // optionalAttrs (hasAttrByPath [ "programs" "gnupg" "agent" "pinentryPackage" ] options) {
     # HACK Without this config file you get "No pinentry program" on 20.03.
     #      programs.gnupg.agent.pinentryFlavor doesn't appear to work, and this
