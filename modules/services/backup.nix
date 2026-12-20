@@ -54,6 +54,9 @@ in {
         # Login tokens: recovered by logging in again, not by restoring.
         "${home}/.claude/.credentials.json"
         "${home}/.codex/auth.json"
+        # Unprotected SSH private keys stay out of the cloud; an offline,
+        # encrypted copy is kept instead.
+        "${home}/.ssh/id_*"
       ];
       timerConfig = {
         OnCalendar = "03:00";
