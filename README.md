@@ -152,8 +152,21 @@ is tracked in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
    reboot
    ```
 
-6. After logging in, restore what the flake does not hold yet (see
-   `REPRODUCIBILITY.md`): SSH and GPG keys, `tailscale up`, `gh auth login`.
+6. After logging in, restore what the flake does not hold yet.  Keys come
+   first, because the rest is fetched with them:
+
+   1. **1Password:** sign in to the desktop app with the Emergency Kit.
+   2. **SSH and GPG keys:** restore `~/.ssh` and `~/.config/gnupg` from their
+      backup (until they move into 1Password; see `REPRODUCIBILITY.md`).
+   3. **Tailscale:** `sudo tailscale up --ssh`, then approve the machine in the
+      admin console.  A reinstalled `work` gets a new tailnet identity, so
+      remove the old entry.
+   4. **GitHub:** `gh auth login` (browser, SSH protocol).
+   5. **Google Cloud:** `gcloud auth login` and
+      `gcloud auth application-default login`.
+   6. **Claude Code and Codex:** run `claude` and `codex` once each and log in.
+   7. **Chrome:** sign in to sync bookmarks, passwords and extensions.
+
    Then point the checkout at SSH, commit any new host, and push:
 
    ``` sh
