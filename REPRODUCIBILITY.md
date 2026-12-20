@@ -79,4 +79,4 @@ login recreates needs a documented re-login, not a backup.
 - [x] Archive and remove it (moved to a quarantine folder first; delete it
       after a grace period)
 - [x] Audit unmanaged files in `/etc` and `/root`
-- [ ] Impermanence (wipe `/` at boot): not now
+- [ ] [Impermanent root, then selective home persistence](IMPERMANENCE.md)
