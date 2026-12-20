@@ -1,2 +1,5 @@
 result
 .direnv/
+
+# Private, machine-specific notes
+/REPRODUCIBILITY.private.md
