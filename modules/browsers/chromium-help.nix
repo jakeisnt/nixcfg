@@ -56,6 +56,10 @@ in {
         "VoiceInteractionContextEnabled" = false;
         "VoiceInteractionHotwordEnabled" = false;
         "VoiceInteractionQuickAnswersEnabled" = false;
+
+        # Do not download the on-device AI model (Gemini Nano, ~4 GB in
+        # OptGuideOnDeviceModel), and delete one already downloaded.
+        "GenAILocalFoundationalModelSettings" = 1;
       };
     };
   };
