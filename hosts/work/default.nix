@@ -35,6 +35,10 @@
   # is unused.  Leave both radios without drivers.
   boot.blacklistedKernelModules = [ "iwlwifi" "iwlmvm" "btusb" ];
 
+  # Dev servers and editors watch many files; formerly a hand-written
+  # /etc/sysctl.conf.
+  boot.kernel.sysctl."fs.inotify.max_user_watches" = 524288;
+
   user.packages = with pkgs; [
     ripgrep
     fzf
