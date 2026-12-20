@@ -1,7 +1,8 @@
 # Reproducibility checklist
 
-Goal: lose a machine, buy a new one, and get the same setup back from this
-repository plus one root of trust, without hand-restoring anything.
+Goal: be sure a lost machine *could* be rebuilt from this repository,
+backups and a password manager, and that no machine holds files nobody
+knows about.  A rehearsed, fully automatic reinstall is not a goal for now.
 
 The flake already builds a reproducible OS.  This lists what it does not yet
 restore.  Machine-specific inventory lives in a private, untracked file.
@@ -15,23 +16,25 @@ login recreates needs a documented re-login, not a backup.
       are not needed to clone and push
 - [ ] Retire SSH keys that are no longer needed
 - [x] Document re-login after install (README, installation step 6)
-- [ ] Decide what happens to the GPG key: keep it in 1Password, or retire it
-      and fix `signingkey` in `config/git/config`
+- [x] GPG key: unused (signing is off), kept only in backups; the stale
+      `signingkey` and the unused `keys/jake.asc` removed
 - [x] `GNUPGHOME` is created private (`modules/shell/gnupg.nix`)
-- [ ] Root of trust: one age key, kept in 1Password
-- [ ] sops-nix for machine secrets
-- [ ] SSH host keys, so a reinstalled host keeps its identity
-- [ ] Tailscale: an auth key instead of the saved login
+- [x] Root of trust: 1Password.  It holds the backup credentials; nothing
+      else needs a secret in this repository, so no sops-nix for now
+- [x] SSH host keys: not backed up (kept out of the cloud on purpose); a
+      reinstalled host gets new ones and clients update `known_hosts` once
+- [x] Tailscale: log in again after install (README step 6), no auth key
 
 ## 2. Data backups
 
-- [ ] Restic (or similar) to off-site storage, keyed from the secrets above
+- [x] Nightly restic backup of the home directory to Cloudflare R2
+      (`modules/services/backup.nix`); credentials in 1Password
 - [ ] Confirm project directories are pushed git repositories
-- [ ] Claude Code and Codex history (neither syncs local sessions to the
-      cloud): Claude Code's `autoUploadSessions`, or include them in backups
+- [x] Claude Code and Codex history: in the backup; Claude Code also
+      mirrors sessions to claude.ai (`autoUploadSessions`)
 - [ ] Manage Claude Code's `cleanupPeriodDays` (default 30 days) in Nix
-- [ ] Database data, if any is worth keeping
-- [ ] Test a restore
+- [x] Database data: development only, rebuilt from dumps in the backup
+- [x] Test a restore (README step 6 documents it)
 
 ## 3. Dotfiles
 
@@ -53,8 +56,8 @@ login recreates needs a documented re-login, not a backup.
 - [ ] disko layout for `xps`
 - [ ] One-command install (nixos-anywhere or a custom installer ISO)
 - [ ] Generate hardware config for new machines (nixos-facter)
-- [ ] Rehearse a full install in a VM, off the server: GitHub Actions has
-      KVM.  disko's `installTest` cannot do it for `work` (fixed 4 GB test
+- [ ] Rehearse a full install in a VM (not now), off the server: GitHub
+      Actions has KVM.  disko's `installTest` cannot do it for `work` (fixed 4 GB test
       disks, 10-minute limit)
 
 ## 5. Pinning
@@ -72,5 +75,7 @@ login recreates needs a documented re-login, not a backup.
 ## 7. Stray state
 
 - [x] Inventory state left by services no longer configured
-- [ ] Archive and remove it
-- [ ] Consider impermanence (wipe `/` at boot) so new drift is impossible
+- [x] Archive and remove it (moved to a quarantine folder first; delete it
+      after a grace period)
+- [x] Audit unmanaged files in `/etc` and `/root`
+- [ ] Impermanence (wipe `/` at boot): not now
