@@ -126,6 +126,7 @@ in
 
   ## Hosted services.
   modules.services.flake-update.enable = true;
+  modules.services.backup.enable = true;
   # Terminal sessions, reached with `rex -S ssh://jake@work`.
   modules.services.rex.enable = true;
 }
