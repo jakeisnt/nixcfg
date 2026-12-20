@@ -3,6 +3,22 @@
 
 Started as a fork of [hlissner's dotfiles](https://github.com/hlissner/dotfiles), but different design decisions have been made to differentiate the two since.
 
+## System goal
+
+**Every reboot should bring me back to the environment I chose, with my
+work intact and the day's temporary changes gone.** A fresh install should
+look and behave the same after restoring my data and signing back in, with
+as little manual setup as possible.
+
+Nix defines the environment. Every file that needs to survive a reboot
+has an explicit place to live. Everything I can't recreate has an
+independent backup.
+
+On NixOS, the plan is to make the root filesystem disposable first, then
+apply the same rule to the home directory, one application at a time.
+See the [impermanence plan](IMPERMANENCE.md) and the
+[reproducibility checklist](REPRODUCIBILITY.md) for what remains.
+
 ## Supported systems
 
 This flake actively supports these machines and build targets:
