@@ -28,7 +28,8 @@ login recreates needs a documented re-login, not a backup.
 ## 2. Data backups
 
 - [x] Nightly restic backup of the home directory to Cloudflare R2
-      (`modules/services/backup.nix`); credentials in 1Password
+      (`modules/services/backup.nix`); credentials in 1Password.  SSH
+      private keys (no passphrase) are excluded and kept offline, encrypted
 - [ ] Confirm project directories are pushed git repositories
 - [x] Claude Code and Codex history: in the backup; Claude Code also
       mirrors sessions to claude.ai (`autoUploadSessions`)

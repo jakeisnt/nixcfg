@@ -156,7 +156,7 @@ is tracked in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
    first, because the rest is fetched with them:
 
    1. **1Password:** sign in to the desktop app with the Emergency Kit.
-   2. **Home directory, including SSH and GPG keys:** on hosts with
+   2. **Home directory, including GPG keys:** on hosts with
       `modules.services.backup`, put the lines of the 1Password item
       "restic backup" (with this hostname at the end of
       `RESTIC_REPOSITORY`) in `/etc/restic/home.env`, mode 0600, then
@@ -166,7 +166,13 @@ is tracked in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
       sudo restic-home restore latest --target /
       ```
 
-      Login tokens are not in the backup; the steps below recreate them.
+      Login tokens and SSH private keys are not in the backup.  The steps
+      below recreate the tokens; the SSH keys come from their offline,
+      age-encrypted archive (passphrase in 1Password):
+
+      ``` sh
+      age -d keys-*.tar.age | tar -C ~ -xf - .ssh
+      ```
    3. **Tailscale:** `sudo tailscale up --ssh`, then approve the machine in the
       admin console.  A reinstalled `work` gets a new tailnet identity, so
       remove the old entry.
