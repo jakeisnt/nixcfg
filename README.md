@@ -91,48 +91,53 @@ is tracked in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
    export NIX_CONFIG="experimental-features = nix-command flakes"
    ```
 
-2. Partition and format the disk.  Filesystems are mounted by label, so use
-   the labels the host's `hardware-configuration.nix` expects.  For `work`
-   (`nixos`, `boot`, `swap`) on an NVMe disk:
+2. Clone this repository.  Use HTTPS: the SSH keys are not on the machine
+   yet.
 
    ``` sh
-   disk=/dev/nvme0n1
-   parted "$disk" -- mklabel gpt
-   parted "$disk" -- mkpart ESP fat32 1MiB 1GiB
-   parted "$disk" -- set 1 esp on
-   parted "$disk" -- mkpart swap linux-swap 1GiB 33GiB
-   parted "$disk" -- mkpart root ext4 33GiB 100%
-   mkfs.fat -F 32 -n boot "${disk}p1"
-   mkswap -L swap "${disk}p2"
-   mkfs.ext4 -L nixos "${disk}p3"
-   mount /dev/disk/by-label/nixos /mnt
-   mount --mkdir -o umask=077 /dev/disk/by-label/boot /mnt/boot
-   swapon /dev/disk/by-label/swap
+   nix-shell -p git --run 'git clone https://github.com/jakeisnt/nixcfg /tmp/nixcfg'
+   cd /tmp/nixcfg
+   host=work   # the host to install
    ```
 
-3. Clone this repository to `/etc/nixos` on the new system.  Use HTTPS: the
-   SSH keys are not on the machine yet.
+3. **New hardware only:** add a host.  Its directory name is its hostname.
 
    ``` sh
-   nix-shell -p git --run \
-     'git clone https://github.com/jakeisnt/nixcfg /mnt/etc/nixos'
-   cd /mnt/etc/nixos
-   ```
-
-4. **New hardware only:** add a host.  Its directory name is its hostname.
-
-   ``` sh
-   host=newname
    mkdir hosts/$host
-   cp hosts/work/default.nix hosts/$host/   # then edit: hostname, hardware, modules
-   nixos-generate-config --root /mnt --show-hardware-config \
-     > hosts/$host/hardware-configuration.nix
+   cp hosts/work/{default,disko}.nix hosts/$host/
+   echo '{ }' > hosts/$host/hardware-configuration.nix   # generated in step 4
    git add hosts/$host   # flakes ignore untracked files
    ```
 
-   Replace generated `by-uuid` paths with the labels from step 2, so a
-   reformat does not need a config change.  Reinstalling an existing host
-   skips this step.
+   Edit `default.nix`: the hostname and modules, and drop or copy the
+   `server.nix` and `desktop.nix` imports, which are `work`'s roles.  Set the
+   disk's `device` in `disko.nix` (from `lsblk`).  Reinstalling an existing
+   host skips this step.
+
+4. Partition, format and mount the disk with the host's `disko.nix`.  This
+   **erases the disk** it names.  The script comes from the flake's locked
+   disko, and it mounts everything under `/mnt`:
+
+   ``` sh
+   nix build .#nixosConfigurations.$host.config.system.build.diskoScript
+   ./result
+   ```
+
+   On a new host, generate its hardware configuration now:
+
+   ``` sh
+   nixos-generate-config --root /mnt --show-hardware-config \
+     > hosts/$host/hardware-configuration.nix
+   git add hosts/$host
+   ```
+
+   Replace its `by-uuid` paths with the labels in `disko.nix` (`nixos`,
+   `boot`, `swap`), so a reformat needs no config change.  Then move the
+   checkout into the new system:
+
+   ``` sh
+   mkdir -p /mnt/etc && cp -a /tmp/nixcfg /mnt/etc/nixos
+   ```
 
 5. Install.  User and root passwords come from `keys/password.hash`, so skip
    the root password prompt.  The extra cache supplies Determinate Nix, which

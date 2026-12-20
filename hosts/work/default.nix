@@ -7,6 +7,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./disko.nix
     ../personal.nix
     ./server.nix
     ./desktop.nix
