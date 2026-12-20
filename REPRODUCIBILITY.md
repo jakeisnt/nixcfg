@@ -11,13 +11,37 @@ listed below, roughly in the order it should be fixed.
 Only `keys/jake.asc` (public) and `keys/password.hash` are in the repository.
 Everything else lives on one disk.
 
-- [ ] Choose one root of trust (an age key kept in 1Password or on a YubiKey)
-- [ ] Add sops-nix or agenix
-- [ ] SSH private keys (`~/.ssh/id_rsa`, `id_github`, `id_gitlab*`)
-- [ ] GPG private key
+Rule: back up only what cannot be recreated.  A credential you can get again
+by logging in through a browser needs no backup, just a documented re-login.
+
+### Re-login instead of backup
+
+- [ ] GitHub over HTTPS through `gh` (`gh auth setup-git`), instead of SSH
+      with `id_github`.  The checked-in `config/gh/config.yml` already says
+      `https`; this machine's `hosts.yml` says `ssh`.  Recovery: `gh auth login`
+- [ ] GitLab over HTTPS too (a credential helper or token), instead of
+      `id_gitlab_2`
+- [ ] Then retire the SSH keys: `id_rsa`, `id_github`, `id_gitlab`,
+      `id_gitlab_2`.  Check what each still authenticates first (`id_rsa` is
+      the key `xps` authorizes in `modules/services/ssh.nix`)
+- [ ] Document the re-login steps in the README: `gh`, gcloud, 1Password,
+      Claude, Codex, Tailscale
+
+### GPG
+
+- [ ] Find out whether the key still exists.  `gpg` lists no secret keys on
+      `work`, and commit signing is off (`gpgsign = false`), though
+      `config/git/config` names `signingkey = 1EB278CFEE0A2F49`
+- [ ] If it exists and anything is encrypted to it, store it in 1Password;
+      otherwise drop `signingkey` and `keys/jake.asc`
+
+### Machine secrets (cannot be recreated by logging in)
+
+- [ ] Choose the root of trust: one age key, kept in 1Password.  The
+      1Password Emergency Kit is the only thing kept offline
+- [ ] Add sops-nix
 - [ ] SSH host keys, so a reinstalled host keeps its identity
 - [ ] Tailscale: an auth key instead of the saved login in `/var/lib/tailscale`
-- [ ] Logins for `gh`, gcloud, 1Password, Claude and Codex (or document re-login)
 
 ## 2. Data backups
 
