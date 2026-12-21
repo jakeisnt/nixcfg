@@ -6,18 +6,22 @@ let
   cfg = config.modules.dev.postgresql;
   tailscale = config.services.tailscale;
   user = config.user.name;
+  # Generated on first start and kept outside this public repository.  If
+  # it is lost, a new one is generated and the laptop needs the new copy.
+  passwordFile = "/var/lib/postgresql-tailnet/password";
 in {
   options.modules.dev.postgresql = {
     enable = mkBoolOpt false;
-    # Let other machines on the tailnet use this database, with a password, so
-    # a laptop can share it (`sid db expose` sets the password and prints the
-    # laptop's settings).  Off: only this machine can connect.
-    tailnet = mkBoolOpt false;
+    # Let other machines on the tailnet (never the open internet) use this
+    # database as the user, with the password in `passwordFile`, so a laptop
+    # can share it.  On wherever Tailscale is; off: only this machine.
+    tailnet = mkBoolOpt config.services.tailscale.enable;
   };
 
   config = mkIf cfg.enable {
-    # Keep the database local by default; applications on this machine, such
-    # as Improvin, can connect through PostgreSQL's Unix socket or localhost.
+    # Applications on this machine, such as Improvin, connect through
+    # PostgreSQL's Unix socket or localhost; with `tailnet`, so can machines
+    # on the tailnet, with a password.
     services.postgresql = {
       enable = true;
       # The legacy `pkgs.postgresql` alias in this configuration resolves to
@@ -56,6 +60,33 @@ in {
 
     networking.firewall.interfaces = mkIf cfg.tailnet {
       ${tailscale.interfaceName}.allowedTCPPorts = [ config.services.postgresql.settings.port ];
+    };
+
+    # Give the user a password for tailnet logins.  It is created once, and
+    # set again on every start, so the role and the file always agree.
+    systemd.services.postgresql-tailnet-password = mkIf cfg.tailnet {
+      description = "Password for PostgreSQL logins from the tailnet";
+      after = [ "postgresql-setup.service" ];
+      requires = [ "postgresql-setup.service" ];
+      wantedBy = [ "multi-user.target" ];
+      path = [ config.services.postgresql.package pkgs.coreutils pkgs.util-linux ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        StateDirectory = "postgresql-tailnet";
+        StateDirectoryMode = "0700";
+        UMask = "0077";
+      };
+      script = ''
+        if [ ! -s ${passwordFile} ]; then
+          head -c 24 /dev/urandom | base64 | tr -d '/+=' > ${passwordFile}
+        fi
+        chown ${user} ${passwordFile} "$(dirname ${passwordFile})"
+        chmod 0400 ${passwordFile}
+        # Through stdin, so the password never appears in a process list.
+        echo "ALTER ROLE \"${user}\" PASSWORD '$(cat ${passwordFile})';" \
+          | runuser -u postgres -- psql --quiet --no-psqlrc -v ON_ERROR_STOP=1 -d postgres
+      '';
     };
 
     assertions = [{

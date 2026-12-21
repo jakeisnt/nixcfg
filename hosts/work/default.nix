@@ -68,10 +68,7 @@
       python.enable = true;
       # Local development database for Improvin, shared with the laptop over
       # the tailnet (never the open internet).
-      postgresql = {
-        enable = true;
-        tailnet = true;
-      };
+      postgresql.enable = true;
       docker = {
         enable = true;
         podman = true;
