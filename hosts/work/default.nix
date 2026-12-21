@@ -30,6 +30,10 @@
     networkmanager = {
       enable = true;
     };
+    # Improvin's dev server (naboo) binds to `dev.local`.  Keep it on
+    # loopback: the laptop reaches it through an SSH port forward over the
+    # tailnet, never by an open port.
+    hosts."127.0.0.1" = [ "dev.local" ];
   };
   # Wi-Fi joins the same network as Ethernet, so it is no fallback; Bluetooth
   # is unused.  Leave both radios without drivers.
