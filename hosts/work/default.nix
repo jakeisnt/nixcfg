@@ -69,7 +69,8 @@ in
     };
   };
   networking.firewall.interfaces.${config.services.tailscale.interfaceName} = {
-    allowedTCPPorts = [ 53 8080 8081 ];
+    # 8091 is veruna, the translations server naboo loads its texts from.
+    allowedTCPPorts = [ 53 8080 8081 8091 ];
     allowedUDPPorts = [ 53 ];
   };
   # Wi-Fi joins the same network as Ethernet, so it is no fallback; Bluetooth
