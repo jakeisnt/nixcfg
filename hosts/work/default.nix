@@ -35,6 +35,21 @@
     # tailnet, never by an open port.
     hosts."127.0.0.1" = [ "dev.local" ];
   };
+
+  # Each Improvin platform has its own dev host, e.g. berte.dev.local, and
+  # /etc/hosts can't hold a wildcard.  A local dnsmasq answers dev.local and
+  # every name under it with loopback, so new platforms need no list.  It has
+  # no upstream of its own: openresolv hands it the upstream servers, which is
+  # Tailscale's MagicDNS, so tailnet names keep resolving.
+  services.dnsmasq = {
+    enable = true;
+    settings = {
+      interface = "lo";
+      bind-interfaces = true;
+      listen-address = "127.0.0.1";
+      address = "/dev.local/127.0.0.1";
+    };
+  };
   # Wi-Fi joins the same network as Ethernet, so it is no fallback; Bluetooth
   # is unused.  Leave both radios without drivers.
   boot.blacklistedKernelModules = [ "iwlwifi" "iwlmvm" "btusb" ];
