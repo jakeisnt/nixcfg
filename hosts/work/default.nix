@@ -60,7 +60,11 @@ in
       bind-dynamic = true;
       # Answer only dev.internal; forward nothing.
       no-resolv = true;
+      # Not /etc/hosts' names, which are for this machine alone.
+      no-hosts = true;
       local = "/dev.internal/";
+      # Log each lookup to the journal, to see which devices ask.
+      log-queries = true;
       address = "/dev.internal/${improvinDevIp}";
     };
   };
