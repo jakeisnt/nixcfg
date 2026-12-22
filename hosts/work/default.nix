@@ -4,6 +4,11 @@
 #   desktop.nix  greetd/Sway session, display, audio, media
 { config, pkgs, inputs, lib, ... }:
 
+let
+  # This machine's Tailscale IPv4 address, from `tailscale ip -4`.  Stable
+  # unless the node is removed from the tailnet and added again.
+  improvinDevIp = "100.99.149.121";
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -34,21 +39,34 @@
     # loopback: the laptop reaches it through an SSH port forward over the
     # tailnet, never by an open port.
     hosts."127.0.0.1" = [ "dev.local" ];
+    # naboo binds to `dev.internal` when it's served to the tailnet (below).
+    # Resolve it here too, so naboo starts even before split DNS answers.
+    hosts.${improvinDevIp} = [ "dev.internal" ];
   };
 
-  # Each Improvin platform has its own dev host, e.g. berte.dev.local, and
-  # /etc/hosts can't hold a wildcard.  A local dnsmasq answers dev.local and
-  # every name under it with loopback, so new platforms need no list.  It has
-  # no upstream of its own: openresolv hands it the upstream servers, which is
-  # Tailscale's MagicDNS, so tailnet names keep resolving.
+  ## Improvin dev servers on the tailnet, e.g. from a phone.
+  # Each platform is served at <platform>.dev.internal (naboo on 8080, pumbaa
+  # on 8081).  Not .local: iOS only resolves .local through mDNS.  This
+  # dnsmasq answers dev.internal and every name under it with this machine's
+  # tailnet address, and nothing else; Tailscale split DNS sends dev.internal
+  # lookups here, from every tailnet device including this one.  It isn't the
+  # system resolver, so it never competes with MagicDNS for resolv.conf.
   services.dnsmasq = {
     enable = true;
+    resolveLocalQueries = false;
     settings = {
-      interface = "lo";
-      bind-interfaces = true;
-      listen-address = "127.0.0.1";
-      address = "/dev.local/127.0.0.1";
+      interface = config.services.tailscale.interfaceName;
+      # tailscale0 can come up after dnsmasq starts.
+      bind-dynamic = true;
+      # Answer only dev.internal; forward nothing.
+      no-resolv = true;
+      local = "/dev.internal/";
+      address = "/dev.internal/${improvinDevIp}";
     };
+  };
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName} = {
+    allowedTCPPorts = [ 53 8080 8081 ];
+    allowedUDPPorts = [ 53 ];
   };
   # Wi-Fi joins the same network as Ethernet, so it is no fallback; Bluetooth
   # is unused.  Leave both radios without drivers.
