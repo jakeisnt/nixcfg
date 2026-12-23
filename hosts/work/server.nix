@@ -127,6 +127,8 @@ in
   ## Hosted services.
   modules.services.flake-update.enable = true;
   modules.services.backup.enable = true;
+  # Batch jobs on the photo archive, while its drive is plugged in here.
+  modules.services.photo-archive.enable = true;
   # Terminal sessions, reached with `rex -S ssh://jake@work`.
   modules.services.rex.enable = true;
 }
