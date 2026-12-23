@@ -1,5 +1,14 @@
 $env.config = {
   show_banner: false
+  # SQLite keeps each command's time, folder, duration and exit status;
+  # the plain-text format keeps only the command.
+  history: {
+    file_format: "sqlite"
+    # The default (100,000) drops the oldest commands once it is reached.
+    max_size: 10_000_000
+    sync_on_enter: true
+    isolation: false
+  }
   table: {
       mode: none
   }
