@@ -56,7 +56,8 @@ in {
   };
 
   config = mkIf cfg.enable {
-    user.packages = [ arc arc-install ];
+    # exfatprogs has `fsck.exfat`, to check the drive after an unclean unplug.
+    user.packages = [ arc arc-install pkgs.exfatprogs ];
     # Jobs outlive the SSH session that started them.
     user.linger = true;
 
