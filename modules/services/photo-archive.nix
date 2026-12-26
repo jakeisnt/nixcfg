@@ -7,11 +7,12 @@
 # mounts it where the Mac does, so backups see the archive at the same path;
 # run `sudo umount /Volumes/Archive` before unplugging it.
 #
-# photo-archive is a private repository, so it runs from a checkout rather than
-# the Nix store:
+# photo-archive is a private repository, so it isn't built in the Nix store.
+# Each commit is packed into one program in ~/.local/share/photo-archive, and
+# the checkout is only where new commits are fetched to:
 #
-#   git -C ~/photo-archive pull && arc-install
-#   systemctl --user restart photo-archive
+#   arc-install   # the first time: the commit the checkout is at
+#   arc update    # from then on: the newest commit, and restarts the server
 { config, lib, pkgs, utils, ... }:
 
 with lib;
@@ -21,21 +22,22 @@ let
   user = config.users.users.${config.user.name};
   device = "/dev/disk/by-uuid/${cfg.driveUuid}";
   state = "${user.home}/.local/state/photo-archive";
+  program = "${user.home}/.local/share/photo-archive/current/arc";
 
   # The stable channel's Bun can't read the checkout's bun.lock.
   bun = pkgs.unstable.bun;
-  # The locked dependencies, with the Bun that will run them.
   arc-install = pkgs.writeShellScriptBin "arc-install" ''
-    exec ${bun}/bin/bun install --frozen-lockfile --production --cwd ${cfg.checkout}
+    export PATH=${makeBinPath [ bun pkgs.git ]}:"$PATH"
+    exec ${pkgs.bash}/bin/bash ${cfg.checkout}/scripts/install-linux.sh install
   '';
 
   # The server refuses jobs from an `arc` with other settings, so both use this.
   arc = pkgs.writeShellScriptBin "arc" ''
-    export PATH=${makeBinPath (with pkgs; [ restic ffmpeg-headless util-linux git ])}:"$PATH"
+    export PATH=${makeBinPath ((with pkgs; [ restic ffmpeg-headless util-linux git bash gnutar ]) ++ [ bun ])}:"$PATH"
     export PHOTO_ARCHIVE_STATE=${state}
     export PHOTO_ARCHIVE_SECRETS_FILE=${state}/secrets.json
     export PHOTO_ARCHIVE_NO_GUI=1
-    exec ${bun}/bin/bun ${cfg.checkout}/src/cli/main.ts "$@"
+    exec ${program} "$@"
   '';
 
   # Where the complete archive is, as `move-archive` saves it on the Mac.  With
@@ -75,7 +77,7 @@ in {
     systemd.user.services.photo-archive = {
       description = "photo-archive job server";
       wantedBy = [ "default.target" ];
-      unitConfig.ConditionPathExists = "${cfg.checkout}/src/cli/main.ts";
+      unitConfig.ConditionPathExists = program;
       serviceConfig = {
         # First settings only; `arc` owns these files from then on.  Automatic
         # backups start off: `arc server automatic-backups on` turns them on.
