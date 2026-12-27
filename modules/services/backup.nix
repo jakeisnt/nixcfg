@@ -48,6 +48,8 @@ in {
         ".direnv"
         "${home}/.local/share/Trash"
         "${home}/.local/share/x86sim*"
+        "${home}/.local/share/omarchy-apple-dev"
+        "${home}/.config/swiftpm/swift-sdks"
         "${home}/pymobile3-venv"
         "${home}/.config/chromium/*/Cache"
         "${home}/.config/chromium/*/Code Cache"

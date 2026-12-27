@@ -5,7 +5,9 @@
 #
 # Everything x86sim downloads (the iOS runtime, the Swift toolchain, devices)
 # is state in ~/.local/share/x86sim*, not in the Nix store.  `x86sim dev setup`
-# also makes ~/pymobile3-venv, its tool for physical iPhones.
+# also makes ~/.local/share/omarchy-apple-dev (Swift Build, for Xcode projects),
+# ~/.config/swiftpm/swift-sdks (the iOS SDK) and ~/pymobile3-venv (its tool for
+# physical iPhones).
 #
 # Apple's agreement allows its simulators and SDKs only on Apple-branded
 # computers, so this is for development and testing; ship from a Mac.
