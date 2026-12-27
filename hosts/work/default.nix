@@ -107,6 +107,7 @@ in
     };
     dev = {
       ai.enable = true;
+      ios.enable = true;
       python.enable = true;
       # Local development database for Improvin, shared with the laptop over
       # the tailnet (never the open internet).

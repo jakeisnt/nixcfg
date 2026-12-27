@@ -47,6 +47,8 @@ in {
         "node_modules"
         ".direnv"
         "${home}/.local/share/Trash"
+        "${home}/.local/share/x86sim*"
+        "${home}/pymobile3-venv"
         "${home}/.config/chromium/*/Cache"
         "${home}/.config/chromium/*/Code Cache"
         "${home}/.config/chromium/*/GPUCache"
